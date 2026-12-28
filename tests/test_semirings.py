@@ -763,6 +763,14 @@ def test_float_zero_times_infinity(zero):
     assert Float.multiplicity(0.0, math.inf) == 0
 
 
+def test_float_infinity_leaves_other_types_alone():
+    "Other classes decide what a number times them means, also if they are tuples."
+    class Body(tuple):
+        def __rmul__(self, x): return ('rmul', x)
+        def __radd__(self, x): return ('radd', x)
+    assert Float.inf * Body() == ('rmul', math.inf) and Float.inf + Body() == ('radd', math.inf)
+
+
 def test_float_infinity_is_a_float():
     assert Float.inf == math.inf and hash(Float.inf) == hash(math.inf) and str(Float.inf) == 'inf'
     assert np.isinf(Float.inf) and math.isinf(Float.inf) and repr(Float.inf) == 'inf'

@@ -4,6 +4,9 @@ import numpy as np
 from . import base
 
 
+_NUMBER = (int, float, np.number)
+
+
 class Infinity(np.float64):
     """An infinite float for which zero times infinity is zero, as the semiring laws ask.
 
@@ -11,13 +14,17 @@ class Infinity(np.float64):
     """
 
     def __mul__(self, other):
-        return 0.0 if _is_zero(other) else _element(np.float64.__mul__(self, other))
+        if not isinstance(other, _NUMBER): return NotImplemented      # NumPy would make an array of it
+        return 0.0 if other == 0 else _element(np.float64.__mul__(self, other))
 
     # Python asks the right operand first if its class is a subclass of the left one's, and
     # `np.float64` is a subclass of `float`.
     __rmul__ = __mul__
 
-    def __add__(self, other): return _element(np.float64.__add__(self, other))
+    def __add__(self, other):
+        if not isinstance(other, _NUMBER): return NotImplemented
+        return _element(np.float64.__add__(self, other))
+
     __radd__ = __add__
 
     def __neg__(self): return Infinity(np.float64.__neg__(self))
@@ -25,10 +32,6 @@ class Infinity(np.float64):
     def __repr__(self): return repr(float(self))
 
     def __reduce__(self): return (Infinity, (float(self),))
-
-
-def _is_zero(x):
-    return isinstance(x, (int, float, np.number)) and x == 0
 
 
 def _element(x):
