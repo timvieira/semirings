@@ -24,6 +24,8 @@ class Infinity(np.float64):
 
     def __repr__(self): return repr(float(self))
 
+    def __reduce__(self): return (Infinity, (float(self),))
+
 
 def _is_zero(x):
     return isinstance(x, (int, float, np.number)) and x == 0
