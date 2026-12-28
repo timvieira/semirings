@@ -29,6 +29,8 @@ class MaxPlus(base.Semiring):
         return max(self, other)
 
     def __mul__(self, other):
+        # `-inf + inf` is `nan`, but zero times anything is zero
+        if self.score == zero.score or other.score == zero.score: return zero
         return MaxPlus(self.score + other.score, [self.d, other.d])
 
     @classmethod

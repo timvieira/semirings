@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 import math
+import pickle
 from arsenal import assert_throws
 from arsenal.iterextras import take
 from semirings import (
@@ -755,6 +756,20 @@ def test_star_operations():
 # Intervals are sub-distributive rather than distributive, so
 # check_axioms_samples fails on a generic member set — the test explicitly
 # asserts that failure below, alongside positive checks on a curated triple.
+@pytest.mark.parametrize('zero', [0, 0.0, False, np.float64(0), np.float32(0), np.int64(0)])
+def test_float_zero_times_infinity(zero):
+    for inf in (Float.inf, Float.star(1), Float.multiple(math.inf), Float.lift(math.inf, None), 2.0 * Float.inf + 1):
+        assert zero * inf == 0 and inf * zero == 0
+    assert Float.multiplicity(0.0, math.inf) == 0
+
+
+def test_float_infinity_is_a_float():
+    assert Float.inf == math.inf and hash(Float.inf) == hash(math.inf) and str(Float.inf) == 'inf'
+    assert np.isinf(Float.inf) and math.isinf(Float.inf) and repr(Float.inf) == 'inf'
+    assert pickle.loads(pickle.dumps(Float.inf)) * 0.0 == 0
+    assert type(Float.multiplicity(2.0, 3)) is float
+
+
 def test_interval():
 
     check_axioms(
@@ -1102,7 +1117,7 @@ AXIOM_CASES = [
     ], {}),
     (MaxPlus, [
         MaxPlus(float('-inf')), MaxPlus.zero, MaxPlus.one,
-        MaxPlus(-3), MaxPlus(+3), MaxPlus(2), MaxPlus(-1),
+        MaxPlus(-3), MaxPlus(+3), MaxPlus(2), MaxPlus(-1), MaxPlus.inf,
     ], {}),
     (MinTimes, [
         MinTimes(float('+inf')), MinTimes.zero, MinTimes.one,
@@ -1114,6 +1129,7 @@ AXIOM_CASES = [
     ], {}),
     (Dual, [Dual(0,1), Dual(-3,2), Dual(2,4), Dual(-1,-1)], {}),
     (Float, [0, -3, 2, 1, -1], {}),
+    (Float, [0, 0.0, np.float64(0), 1, 2, np.float64(2), Float.inf, Float.lift(math.inf, None)], {}),
     (Boolean, [Boolean(True), Boolean(False)], {}),
     (Count, [Count.zero, Count.one, Count(2), Count(3), Count(5), Count(math.inf)], {'star': False}),
     # Bag: product tags pairs, so multiplicative identity/associativity fail.
