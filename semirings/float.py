@@ -36,7 +36,7 @@ class Infinity(np.float64):
 
 def _element(x):
     "The element of `Float` for the number `x`."
-    return Infinity(x) if isinstance(x, float) and math.isinf(x) else x
+    return Infinity(x) if isinstance(x, (float, np.floating)) and math.isinf(x) else x
 
 
 class Float(base.Semiring):

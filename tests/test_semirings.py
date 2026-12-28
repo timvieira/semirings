@@ -763,6 +763,12 @@ def test_float_zero_times_infinity(zero):
     assert Float.multiplicity(0.0, math.inf) == 0
 
 
+@pytest.mark.parametrize('kind', [float, np.float16, np.float32, np.float64])
+def test_float_lifts_every_kind_of_infinity(kind):
+    assert Float.lift(kind('inf'), None) * 0.0 == 0
+    assert Float.multiplicity(0.0, kind('inf')) == 0 == Float.multiplicity(kind('inf'), 0)
+
+
 def test_float_infinity_leaves_other_types_alone():
     "Other classes decide what a number times them means, also if they are tuples."
     class Body(tuple):
