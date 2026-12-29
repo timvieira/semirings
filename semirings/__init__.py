@@ -14,6 +14,7 @@ from semirings.expectation import Expectation, SecondOrderExpectation, make_expe
 from semirings.symbolic import Symbolic
 from semirings.entropy import Entropy
 from semirings.float import Float, NonNeg
+from semirings.polynomial import Free
 from semirings.boolean import Boolean
 from semirings.count import Count, make_count_k
 from semirings.bag import Bag
