@@ -5,7 +5,7 @@ import pickle
 from arsenal import assert_throws
 from arsenal.iterextras import take
 from semirings import (
-    MinPlus, MinTimes, MaxPlus, MaxTimes, Float, NonNeg, Free, CutSets, Boolean, Count, Bag,
+    MinPlus, MinTimes, MaxPlus, MaxTimes, Float, NonNeg, Free, truncated, CutSets, Boolean, Count, Bag,
     Bottleneck, minmax, maxmin, LogVal, LogValVector, ConvexHull, Point,
     Lukasiewicz, Interval, LazySort, Dual, Bridge, Division,
     make_set, String, ThreeValuedLogic, VBridge, Why, Lineage, make_semiring, MatrixSemiring, Entropy,
@@ -1596,3 +1596,31 @@ def test_free_values_stay_small():
     x, b = Free.lift(2), Free.lift(3)
     for _ in range(500): x = (x + b) * (x + b).star()
     assert len(x.factors()) == 1000
+
+
+def test_truncated():
+    import random
+    rng = random.Random(0)
+    T = truncated(4)
+    a, b = T.lift('a'), T.lift('b')
+    def value():
+        y = _random_free(rng, 2)
+        return y.map(T)
+    samples = [T.zero, T.one, a, b, a + b, a * a * b, T.multiple(math.inf), T.one + a, T.multiple(3) * b] + [value() for _ in range(6)]
+    check_axioms_samples(T, samples)                             # including star(x) = 1 + x star(x)
+    assert a * b * a * b * a == T.zero
+    assert (T.one + a).star() == T.multiple(math.inf) * a.star()
+
+
+def test_truncated_metric():
+    T = truncated(4)
+    a, b = T.lift('a'), T.lift('b')
+    assert (a + b).metric(a) == 1/2 and (a + a*b).metric(a) == 1/4
+    assert [T.multiple(n).metric(T.multiple(math.inf)) for n in (0, 1, 3)] == [1, 1/2, 1/4]     # counts converge to infinity
+    samples = [T.zero, T.one, a, b, a + b, a + a, a * b, T.multiple(math.inf) * a, T.multiple(5), a.star(), (a + b).star()]
+    for x in samples:
+        for y in samples:
+            for z in samples:
+                assert x.metric(z) <= max(x.metric(y), y.metric(z))
+                assert (x + z).metric(y + z) <= x.metric(y)
+                assert (x * z).metric(y * z) <= x.metric(y)
