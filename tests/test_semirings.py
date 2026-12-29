@@ -910,6 +910,32 @@ def test_logval():
     check_axioms_samples(LogVal, samples)
 
 
+def test_logval_infinity():
+    "At infinity, `LogVal` does the same as `Float`."
+    inf, lift = LogVal.lift(math.inf), LogVal.lift
+    values = [0., .5, 1., 3., -2., math.inf, -math.inf]
+    for x in values:
+        for y in values:
+            if x == -y and math.isinf(x):
+                with pytest.raises(AssertionError): lift(x) + lift(y)       # it has no value
+            else:
+                assert float(lift(x) + lift(y)) == pytest.approx(x + y)
+            assert LogVal.metric(lift(x), lift(y)) == pytest.approx(Float.metric(x, y))
+    assert float(inf * lift(0.)) == 0
+    assert float(LogVal.star(inf)) == Float.star(Float.inf) == math.inf
+    assert LogVal.metric(-LogVal.zero, LogVal.zero) == 0
+    check_metric_axioms(LogVal, [lift(x) for x in values])
+
+
+def test_logval_metric_does_not_overflow():
+    "These numbers are finite, but too large for a float."
+    x, y = LogVal(True, 1000.), LogVal(True, 1000. + math.log(2))
+    assert LogVal.metric(x, x) == 0
+    assert LogVal.metric(x, y) == LogVal.metric(y, x) == pytest.approx(.5)
+    assert LogVal.metric(x, -x) == pytest.approx(2)
+    assert LogVal.metric(x, LogVal.one) == pytest.approx(1)
+
+
 def test_logval_new_methods():
     # __neg__, to_real, lower (Stage 2 LogVal merge)
     a = LogVal.lift(3.5)
