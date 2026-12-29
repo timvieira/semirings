@@ -141,6 +141,11 @@ class LogVal(base.Semiring):
             c.pos = a.pos
             c.ell = a.ell
             return c
+        if a.ell == b.ell == float('inf'):
+            assert a.pos == b.pos, 'infinity minus infinity has no value'
+            c.pos = a.pos
+            c.ell = a.ell
+            return c
         x = b.ell - a.ell
         assert not isnan(x)
 #        assert x <= 0         # unnecessary assertion.
@@ -164,11 +169,18 @@ class LogVal(base.Semiring):
         # This is the metric analogue of the standard tolerance check
         #   |a - b| <= tol * max(1, |a|, |b|)
         # since d(a,b) <= tol iff |a-b| <= tol * max(1, |a|, |b|).
+        #
+        # As for `Float`, infinity has distance 0 from itself, and 1 from everything else.
+        if self.ell == other.ell and (self.pos == other.pos or self.is_zero()): return 0.0
+        s = max(self.ell, other.ell)
+        if s == float('inf'): return 1.0
         d = abs(self - other)
-        s = max(abs(self), abs(other))
-        return float(d) / max(1, float(s))
+        # We divide in log space, because `float(d)` can overflow.
+        return float(exp(d.ell - max(0, s)))
 
     def star(self):
+        # As for `Float`, the star of infinity is infinity, although 1/(1-x) goes to zero.
+        if self.pos and self.ell == float('inf'): return self
         return LogVal.one / (LogVal.one - self)
 
     def multiplicity(self, m):
