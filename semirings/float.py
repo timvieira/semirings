@@ -40,7 +40,12 @@ def _element(x):
 
 
 class Float(base.Semiring):
-    """Real numbers with infinity.  The elements are Python floats, and `Float.inf` is infinity.
+    """The real numbers.  The elements are Python floats.
+
+    This is a field.  It is not closed: 1 has no `star`.  Nor is it ω-continuous, since a sum can have no limit.
+    For numbers that are never negative, use `NonNeg`, where every infinite sum has a value.
+
+    For convenience, there is also `Float.inf`, with 0 * inf = 0.
 
     An infinite value that was not made here, such as `float('inf')`, has to go through `lift`."""
 
@@ -49,6 +54,7 @@ class Float(base.Semiring):
 
     zero = 0.0
     one = 1.0
+    omega_continuous = False
     inf = Infinity('inf')
 
     def approx_zero(x):
@@ -60,6 +66,8 @@ class Float(base.Semiring):
 
     @staticmethod
     def star(x):
+        # The reals are a field, so this is the solution of s = 1 + x s.  It is the sum 1 + x + x² + ...
+        # only for |x| < 1.  There is none for x = 1.
         if x == 1 or x == Float.inf: return Float.inf
         return 1/(1-x)
 
@@ -77,3 +85,23 @@ class Float(base.Semiring):
         if self == other: return 0.0
         if math.isinf(self) or math.isinf(other): return 1.0
         return abs(self - other) / max(1, abs(self), abs(other))
+
+
+class NonNeg(Float):
+    """The nonnegative real numbers with infinity, [0, ∞].
+
+    This is ω-continuous and closed: every infinite sum has a value.  So `star` is the sum 1 + x + x² + ..., and
+    it is infinite for x >= 1.  In `Float`, `star(2)` is -1.  That solves s = 1 + 2 s, but it is not the sum.
+
+    Whenever all numbers are nonnegative and the sums are finite, `Float` and `NonNeg` agree."""
+
+    omega_continuous = True
+
+    @classmethod
+    def lift(cls, x, _):
+        assert x >= 0, x
+        return _element(x)
+
+    @staticmethod
+    def star(x):
+        return 1/(1-x) if x < 1 else Float.inf

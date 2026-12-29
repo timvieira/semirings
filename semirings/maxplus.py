@@ -3,6 +3,8 @@ from . import base
 
 class MaxPlus(base.Semiring):
 
+    omega_continuous = True
+
     def __init__(self, score, d=None):
         self.score = score
         self.d = d

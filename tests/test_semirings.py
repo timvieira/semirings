@@ -5,7 +5,7 @@ import pickle
 from arsenal import assert_throws
 from arsenal.iterextras import take
 from semirings import (
-    MinPlus, MinTimes, MaxPlus, MaxTimes, Float, CutSets, Boolean, Count, Bag,
+    MinPlus, MinTimes, MaxPlus, MaxTimes, Float, NonNeg, CutSets, Boolean, Count, Bag,
     Bottleneck, minmax, maxmin, LogVal, LogValVector, ConvexHull, Point,
     Lukasiewicz, Interval, LazySort, Dual, Bridge, Division,
     make_set, String, ThreeValuedLogic, VBridge, Why, Lineage, make_semiring, MatrixSemiring, Entropy,
@@ -769,6 +769,59 @@ def test_float_lifts_every_kind_of_infinity(kind):
     assert Float.multiplicity(0.0, kind('inf')) == 0 == Float.multiplicity(kind('inf'), 0)
 
 
+@pytest.mark.parametrize('S, sums', [
+    (NonNeg,   {0: 1, 0.5: 2, 1: math.inf, 1.01: math.inf, 2: math.inf, math.inf: math.inf}),
+    (MaxTimes, {0: 1, 0.5: 1, 1: 1, 2: math.inf}),
+    (MaxPlus,  {-math.inf: 0, -1: 0, 0: 0, 1: math.inf}),
+    (MinTimes, {math.inf: 1, 2: 1, 1: 1, 0.5: 0, 0: 0}),
+    (MinPlus,  {math.inf: 0, 1: 0, 0: 0, -1: -math.inf}),
+])
+def test_star_is_the_limit_of_the_sums(S, sums):
+    """`star(x)` is 1 + x + x² + ...  The axiom star(x) = 1 + x star(x) can have other solutions, too: -1 for x = 2.
+
+    This is for semirings that are ω-continuous.  The reals are not."""
+    for x, want in sums.items():
+        x = S(x) if S in (MaxTimes, MaxPlus, MinTimes, MinPlus) else S.lift(x, None)
+        have = S.star(x)
+        assert float(getattr(have, 'score', getattr(have, 'cost', have))) == pytest.approx(want), x
+
+
+def test_the_star_of_the_reals_is_an_inverse():
+    for S in (Float, LogVal):
+        for x in (0.5, 2, 3, -0.5, -3): assert float(S.star(S.lift(x, None))) == pytest.approx(1 / (1 - x))
+
+
+def test_the_reals_can_solve_with_pivots_above_one():
+    "The powers of this matrix go to zero, so the sum 1 + A + A² + ... exists.  Elimination needs star(1.5) = -2."
+    g = WeightedGraph(Float)
+    g[0,0], g[0,1], g[1,0], g[1,1] = 1.5, -1.0, 1.0, -0.5
+    b = Float.chart(); b[0] = 1.0
+    x = g.solve_right(b)
+    assert (x[0], x[1]) == pytest.approx((6, 4))
+
+
+def test_omega_continuous():
+    """In an ω-continuous semiring, adding more never undoes anything.  So x + y = zero only if both are zero."""
+    for S in (NonNeg, Boolean, Count, MaxTimes, MaxPlus, MinPlus): assert S.omega_continuous
+    for S in (Float, LogVal):
+        assert S.omega_continuous is False
+        assert S.lift(1.0, None) + S.lift(-1.0, None) == S.zero
+    assert Interval.omega_continuous is None                    # we do not know, or it is no semiring
+
+
+def test_nonneg():
+    with pytest.raises(AssertionError): NonNeg.lift(-1.0, None)
+    g = WeightedGraph(NonNeg)
+    g[0,0], g[0,1], g[2,2] = 2.0, 1.0, 0.5
+    b = NonNeg.chart(); b[0] = b[1] = b[2] = 1.0
+    x = g.solve_right(b)
+    assert x[0] == math.inf and (x[1], x[2]) == (1, 2)
+
+
+def test_entropy_star():
+    assert Entropy(2, 2).star().p == math.inf == Entropy(1, 0).star().p
+
+
 def test_float_infinity_leaves_other_types_alone():
     "Other classes decide what a number times them means, also if they are tuples."
     class Body(tuple):
@@ -1135,7 +1188,7 @@ AXIOM_CASES = [
     ], {}),
     (MinTimes, [
         MinTimes(float('+inf')), MinTimes.zero, MinTimes.one,
-        MinTimes(+3), MinTimes(2),
+        MinTimes(+3), MinTimes(2), MinTimes(0.5), MinTimes(0),
     ], {}),
     (Entropy, [
         Entropy.zero, Entropy.one,
@@ -1143,6 +1196,7 @@ AXIOM_CASES = [
     ], {}),
     (Dual, [Dual(0,1), Dual(-3,2), Dual(2,4), Dual(-1,-1)], {}),
     (Float, [0, -3, 2, 1, -1], {}),
+    (NonNeg, [0, 0.0, 0.5, 1, 2, 3.5, NonNeg.inf], {}),
     (Float, [0, 0.0, np.float64(0), 1, 2, np.float64(2), Float.inf, Float.lift(math.inf, None)], {}),
     (Boolean, [Boolean(True), Boolean(False)], {}),
     (Count, [Count.zero, Count.one, Count(2), Count(3), Count(5), Count(math.inf)], {'star': False}),

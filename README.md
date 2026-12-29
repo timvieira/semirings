@@ -157,8 +157,8 @@ generating function, one a live enumerator over an infinite support.
 
 ### Arithmetic & Probabilities
 
-- **`Float`**: Ordinary real arithmetic. Counts paths, computes total weight.
-  Kleene star is `1/(1-x)`.
+- **`Float`**: The real numbers. A field, so `star(x) = 1/(1-x)`. That is the sum $1 + x + x^2 + \dots$ only for $|x| < 1$.
+- **`NonNeg`**: The nonnegative real numbers with infinity. Every infinite sum has a value, and `star(x)` is infinite for $x \ge 1$. Counts paths, computes total weight.
 
 - **`LogVal`**: Numerically stable log-space arithmetic—isomorphic to the
   nonnegative reals, but avoids underflow by storing log-magnitudes and sign

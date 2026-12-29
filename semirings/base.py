@@ -20,6 +20,12 @@ class Semiring:
         return Chart(cls.zero)
     zero = None
     one = None
+
+    # Does every infinite sum have a value, which addition and multiplication respect?  Then x = 1 + x + x x, and any
+    # other system of polynomial equations, has a least solution.  It is the sum over all derivations, and both plain
+    # iteration and Newton's method converge to it.  Elsewhere they can diverge, or find some other solution.
+    # `None` means that we do not know.
+    omega_continuous = None
 #    def __lt__(self, other):
 #        # Note: this arbitrary ordering is used by `Program.signature`
 #        return hash(self) < hash(other)
