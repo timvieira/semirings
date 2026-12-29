@@ -5,7 +5,7 @@ import pickle
 from arsenal import assert_throws
 from arsenal.iterextras import take
 from semirings import (
-    MinPlus, MinTimes, MaxPlus, MaxTimes, Float, NonNeg, CutSets, Boolean, Count, Bag,
+    MinPlus, MinTimes, MaxPlus, MaxTimes, Float, NonNeg, Free, CutSets, Boolean, Count, Bag,
     Bottleneck, minmax, maxmin, LogVal, LogValVector, ConvexHull, Point,
     Lukasiewicz, Interval, LazySort, Dual, Bridge, Division,
     make_set, String, ThreeValuedLogic, VBridge, Why, Lineage, make_semiring, MatrixSemiring, Entropy,
@@ -1556,3 +1556,43 @@ def test_pareto_with_weighted_graph():
 if __name__ == '__main__':
     from arsenal import testing_framework
     testing_framework(globals())
+
+
+def _random_free(rng, depth):
+    r = rng.random()
+    if depth == 0 or r < .15: return rng.choice([Free.lift(1), Free.lift(2), Free.lift(3), Free.zero, Free.one])
+    x, y = _random_free(rng, depth-1), _random_free(rng, depth-1)
+    return x + y if r < .5 else x * y if r < .9 else x.star()
+
+
+def test_free():
+    a, b, c = map(Free.lift, (2, 3, 1))
+    def same(x, y): return x.metric(y) == 0
+    assert a * b != Free.lift(6) and c != Free.one and a + a != Free.lift(4)
+    assert (a + b) * c != a * c + b * c and same((a + b) * c, a * c + b * c)      # two forms of one value
+    assert a * b != b * a and same(a * b, b * a)
+    assert same(a.star(), Free.one + a * a.star())
+    assert same((a + b).star(), (a.star() * b).star() * a.star())
+    assert not same(a, a + a) and not same(a, b)
+    assert not same((Free.one + a).star() * a + Free.one, Free.zero)              # an infinite count is in no field
+
+
+def test_free_homomorphism():
+    "Computing first and choosing the semiring later gives the same value."
+    import random
+    rng = random.Random(0)
+    for S in (NonNeg, MaxTimes, MinPlus, Boolean):
+        def f(x): return S.lift(x / 8 if S in (NonNeg, MaxTimes) else x, None)
+        for _ in range(300):
+            x, y = _random_free(rng, 3), _random_free(rng, 3)
+            X, Y = x.map(S, f), y.map(S, f)
+            S.assert_equal((x + y).map(S, f), X + Y)
+            S.assert_equal((x * y).map(S, f), X * Y)
+            S.assert_equal(x.star().map(S, f), S.star(X))
+            if x.metric(y) == 0: S.assert_equal(X, Y)
+
+
+def test_free_values_stay_small():
+    x, b = Free.lift(2), Free.lift(3)
+    for _ in range(500): x = (x + b) * (x + b).star()
+    assert len(x.factors()) == 1000
