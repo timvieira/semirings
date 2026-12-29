@@ -13,7 +13,7 @@ from semirings.logval import LogVal, LogValVector
 from semirings.expectation import Expectation, SecondOrderExpectation, make_expectation
 from semirings.symbolic import Symbolic
 from semirings.entropy import Entropy
-from semirings.float import Float
+from semirings.float import Float, NonNeg
 from semirings.boolean import Boolean
 from semirings.count import Count, make_count_k
 from semirings.bag import Bag

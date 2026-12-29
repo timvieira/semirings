@@ -41,7 +41,7 @@ class Entropy(base.Semiring):
         )
 
     def star(self):
-        if self.p == 1: return Entropy(float('inf'), float('inf'))
+        if self.p >= 1: return Entropy(float('inf'), float('inf'))
         ps = 1 / (1 - self.p)
         return Entropy(ps, ps * ps * self.r)
 

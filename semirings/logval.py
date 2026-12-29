@@ -59,6 +59,8 @@ class LogVal(base.Semiring):
     Signed log space.
     """
 
+    omega_continuous = False
+
     def __init__(self, pos, ell):
         self.pos = pos
         self.ell = ell

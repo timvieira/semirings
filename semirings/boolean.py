@@ -3,6 +3,8 @@ from . import base
 
 class Boolean(base.Semiring):
 
+    omega_continuous = True
+
     def __init__(self, score, d=None):
         self.score = (score > 0)
         self.d = d

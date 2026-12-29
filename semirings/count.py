@@ -11,6 +11,8 @@ class Count(Semiring):
     `math.inf`, with the convention 0·∞ = 0.
     """
 
+    omega_continuous = True
+
     def __init__(self, x):
         assert isinstance(x, int) or x == math.inf, x
         self.x = x

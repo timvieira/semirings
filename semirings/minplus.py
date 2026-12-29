@@ -3,6 +3,8 @@ from . import base
 
 class MinPlus(base.Semiring):
 
+    omega_continuous = True
+
     def __init__(self, cost, d=None):
         self.cost = cost
         self.d = d

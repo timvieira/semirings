@@ -28,8 +28,7 @@ class MinTimes(base.Semiring):
     def __mul__(self, other):
         if other is one: return self
         if self is one: return other
-        if self is zero: return zero
-        if other is zero: return zero
+        if self.cost == zero.cost or other.cost == zero.cost: return zero
         return MinTimes(self.cost * other.cost, (self.d, other.d))
 
     @classmethod
@@ -41,6 +40,7 @@ class MinTimes(base.Semiring):
 
     def star(self):
         if self.cost < 0: return MinTimes(float('-inf'), None)
+        if self.cost < 1: return MinTimes(0, None)             # the limit of ever smaller products
         return self.one + self
 
 
